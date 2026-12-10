@@ -1,128 +1,166 @@
-// ========== DRAGGING (Desktop Only) ==========
-const menu     = document.getElementById('menu');
-const titlebar = document.getElementById('titlebar');
+(() => {
+    'use strict';
 
-let dragging = false;
-let offsetX  = 0;
-let offsetY  = 0;
+    const menu       = document.getElementById('menu');
+    const titlebar   = document.getElementById('titlebar');
+    const sidebar    = document.getElementById('sidebar');
+    const content    = document.querySelector('.content');
+    const btnMin     = document.getElementById('btn-min');
+    const menuBody   = document.getElementById('menu-body');
+    const statusbar  = document.getElementById('statusbar');
+    const menuToggle = document.getElementById('menu-toggle');
+    const tabs       = document.querySelectorAll('.tab[data-tab]');
+    const panels     = document.querySelectorAll('.panel');
+    const projectsPanel = document.getElementById('panel-projects');
 
-// Only initialize dragging if we're not on mobile
-const isMobile = () => window.innerWidth <= 800;
+    const MOBILE_BP = 800;
+    const isMobile  = () => window.innerWidth <= MOBILE_BP;
 
-// Convert from CSS transform center to explicit pixel position
-window.addEventListener('load', () => {
+    // ========== GPU-COMPOSITED DRAGGING (Desktop Only) ==========
+    let posX     = 0;
+    let posY     = 0;
+    let dragging = false;
+    let offsetX  = 0;
+    let offsetY  = 0;
+    let maxX     = 0;
+    let maxY     = 0;
+    let rafId    = 0;
+    let pendingX = 0;
+    let pendingY = 0;
+
+    function applyPos(x, y) {
+        posX = x;
+        posY = y;
+        menu.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
+
+    function centerMenu() {
+        const w = menu.offsetWidth;
+        const h = menu.offsetHeight;
+        const x = Math.max(0, Math.round((window.innerWidth - w) / 2));
+        const y = Math.max(0, Math.round((window.innerHeight - h) / 2));
+        menu.classList.add('positioned');
+        applyPos(x, y);
+    }
+
+    function clampPosition() {
+        const x = Math.max(0, Math.min(window.innerWidth - menu.offsetWidth, posX));
+        const y = Math.max(0, Math.min(window.innerHeight - menu.offsetHeight, posY));
+        applyPos(x, y);
+    }
+
     if (!isMobile()) {
-        const r = menu.getBoundingClientRect();
-        menu.style.transform = 'none';
-        menu.style.top  = r.top  + 'px';
-        menu.style.left = r.left + 'px';
+        centerMenu();
     }
-});
 
-titlebar.addEventListener('mousedown', (e) => {
-    if (isMobile() || e.target.classList.contains('win-btn')) return;
-    dragging = true;
-    const r = menu.getBoundingClientRect();
-    offsetX  = e.clientX - r.left;
-    offsetY  = e.clientY - r.top;
-    menu.style.transition = 'height 0.22s ease';
-});
+    titlebar.addEventListener('pointerdown', (e) => {
+        if (isMobile() || e.button !== 0 || e.target.closest('.win-btn')) return;
+        dragging = true;
+        offsetX  = e.clientX - posX;
+        offsetY  = e.clientY - posY;
+        maxX     = Math.max(0, window.innerWidth - menu.offsetWidth);
+        maxY     = Math.max(0, window.innerHeight - menu.offsetHeight);
+        menu.classList.add('dragging');
+        titlebar.setPointerCapture(e.pointerId);
+    });
 
-document.addEventListener('mousemove', (e) => {
-    if (!dragging || isMobile()) return;
-    let x = e.clientX - offsetX;
-    let y = e.clientY - offsetY;
-    x = Math.max(0, Math.min(window.innerWidth  - menu.offsetWidth,  x));
-    y = Math.max(0, Math.min(window.innerHeight - menu.offsetHeight, y));
-    menu.style.left = x + 'px';
-    menu.style.top  = y + 'px';
-});
-
-document.addEventListener('mouseup', () => {
-    dragging = false;
-});
-
-// Reset positioning if window resizes between desktop/mobile
-window.addEventListener('resize', () => {
-    if (isMobile()) {
-        menu.style.transform = '';
-        menu.style.top = '';
-        menu.style.left = '';
-    } else if (!menu.style.left) {
-        // Switching back to desktop without drag position set
-        menu.style.transform = 'translate(-50%, -50%)';
-        menu.style.top = '50%';
-        menu.style.left = '50%';
-        setTimeout(() => {
-            const r = menu.getBoundingClientRect();
-            menu.style.transform = 'none';
-            menu.style.top  = r.top  + 'px';
-            menu.style.left = r.left + 'px';
-        }, 50);
-    }
-});
-
-
-// ========== TAB SWITCHING ==========
-const tabs   = document.querySelectorAll('.tab[data-tab]');
-const panels = document.querySelectorAll('.panel');
-const sidebar = document.getElementById('sidebar');
-
-tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-        tabs.forEach(t   => t.classList.remove('active'));
-        panels.forEach(p => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
-
-        // Close mobile menu if open when tab is clicked
-        if (isMobile() && sidebar.classList.contains('open')) {
-            closeMobileMenu();
+    titlebar.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        pendingX = Math.max(0, Math.min(maxX, e.clientX - offsetX));
+        pendingY = Math.max(0, Math.min(maxY, e.clientY - offsetY));
+        if (!rafId) {
+            rafId = requestAnimationFrame(() => {
+                rafId = 0;
+                applyPos(pendingX, pendingY);
+            });
         }
     });
-});
 
-
-// ========== MINIMIZE (Desktop Only) ==========
-const btnMin    = document.getElementById('btn-min');
-const menuBody  = document.getElementById('menu-body');
-const statusbar = document.getElementById('statusbar');
-let   minimized = false;
-
-btnMin.addEventListener('click', () => {
-    minimized = !minimized;
-    menu.classList.toggle('collapsed', minimized);
-    menuBody.style.display  = minimized ? 'none' : 'flex';
-    statusbar.style.display = minimized ? 'none' : 'flex';
-    btnMin.textContent      = minimized ? '▢' : '_';
-});
-
-
-// ========== PROJECT MODULE TOGGLE ==========
-function toggleModule(el) {
-    const wasOpen = el.classList.contains('open');
-    el.classList.toggle('open', !wasOpen);
-    el.querySelector('.mod-toggle').textContent = wasOpen ? '+' : '✓';
-}
-
-
-// ========== MOBILE MENU TOGGLE ==========
-const menuToggle = document.getElementById('menu-toggle');
-
-function openMobileMenu() {
-    sidebar.classList.add('open');
-    document.body.style.overflow = 'hidden';
-}
-
-function closeMobileMenu() {
-    sidebar.classList.remove('open');
-    document.body.style.overflow = '';
-}
-
-menuToggle.addEventListener('click', () => {
-    if (sidebar.classList.contains('open')) {
-        closeMobileMenu();
-    } else {
-        openMobileMenu();
+    function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        menu.classList.remove('dragging');
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+            applyPos(pendingX, pendingY);
+        }
     }
-});
+
+    titlebar.addEventListener('pointerup', endDrag);
+    titlebar.addEventListener('pointercancel', endDrag);
+
+    let resizeRaf = 0;
+    window.addEventListener('resize', () => {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(() => {
+            resizeRaf = 0;
+            if (isMobile()) {
+                menu.classList.remove('positioned', 'dragging');
+                menu.style.transform = '';
+            } else if (!menu.classList.contains('positioned')) {
+                centerMenu();
+            } else {
+                clampPosition();
+            }
+        });
+    }, { passive: true });
+
+    // ========== TAB SWITCHING ==========
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const targetId = 'panel-' + tab.dataset.tab;
+            tabs.forEach((t) => t.classList.toggle('active', t === tab));
+            panels.forEach((p) => p.classList.toggle('active', p.id === targetId));
+            if (content) content.scrollTop = 0;
+
+            if (isMobile() && sidebar.classList.contains('open')) {
+                closeMobileMenu();
+            }
+        });
+    });
+
+    // ========== MINIMIZE (Desktop Only) ==========
+    let minimized = false;
+
+    btnMin.addEventListener('click', () => {
+        minimized = !minimized;
+        menu.classList.toggle('collapsed', minimized);
+        menuBody.style.display  = minimized ? 'none' : 'flex';
+        statusbar.style.display = minimized ? 'none' : 'flex';
+        btnMin.textContent      = minimized ? '\u25A2' : '_';
+        btnMin.setAttribute('aria-label', minimized ? 'Restore window' : 'Minimize window');
+    });
+
+    // ========== PROJECT MODULE TOGGLE (Event Delegation) ==========
+    if (projectsPanel) {
+        projectsPanel.addEventListener('click', (e) => {
+            const head = e.target.closest('.module-head');
+            if (!head) return;
+            const mod = head.parentElement;
+            const isOpen = mod.classList.toggle('open');
+            head.setAttribute('aria-expanded', String(isOpen));
+        });
+    }
+
+    // ========== MOBILE MENU TOGGLE ==========
+    function openMobileMenu() {
+        sidebar.classList.add('open');
+        menuToggle.setAttribute('aria-expanded', 'true');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeMobileMenu() {
+        sidebar.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
+    }
+
+    menuToggle.addEventListener('click', () => {
+        if (sidebar.classList.contains('open')) {
+            closeMobileMenu();
+        } else {
+            openMobileMenu();
+        }
+    });
+})();

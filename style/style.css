@@ -16,21 +16,24 @@
     --pink:          #d946a8;
     --gradient:      linear-gradient(135deg, #a855f7, #d946a8);
     --text:          #ede8f7;
-    --muted:         #6b5d7e;
+    --muted:         #7d6e93;
     --hover-bg:      rgba(168, 85, 247, 0.08);
     --active-bg:     rgba(168, 85, 247, 0.16);
     --item-bg:       rgba(255, 255, 255, 0.025);
-    --glow:          0 0 8px rgba(168, 85, 247, 0.18), 0 0 80px rgba(168, 85, 247, 0.08);
+    --glow:          0 0 8px rgba(168, 85, 247, 0.18), 0 0 64px rgba(168, 85, 247, 0.08);
     --radius:        8px;
+    --font-sans:     'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono:     'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 body {
     background: var(--bg);
     min-height: 100vh;
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-sans);
     color: var(--text);
     overflow: hidden;
     user-select: none;
+    -webkit-font-smoothing: antialiased;
 }
 
 /* ========== BACKGROUND EFFECTS ========== */
@@ -45,46 +48,48 @@ body {
     z-index: 0;
 }
 
-.bg-orb-1 {
+.bg-orb-1,
+.bg-orb-2 {
     position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    will-change: transform;
+}
+
+.bg-orb-1 {
     width: 650px;
     height: 650px;
-    border-radius: 50%;
     background: radial-gradient(circle, rgba(168, 85, 247, 0.09) 0%, transparent 70%);
     top: -220px;
     right: -120px;
-    pointer-events: none;
-    z-index: 0;
     animation: drift 10s ease-in-out infinite;
 }
 
 .bg-orb-2 {
-    position: fixed;
     width: 450px;
     height: 450px;
-    border-radius: 50%;
     background: radial-gradient(circle, rgba(217, 70, 168, 0.07) 0%, transparent 70%);
     bottom: -120px;
     left: -80px;
-    pointer-events: none;
-    z-index: 0;
     animation: drift 13s ease-in-out infinite reverse;
 }
 
 @keyframes drift {
-    0%, 100% { transform: translateY(0); }
-    50%       { transform: translateY(-25px); }
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50%      { transform: translate3d(0, -25px, 0); }
 }
 
 .bg-watermark {
     position: fixed;
     bottom: 18px;
     right: 18px;
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.68rem;
     color: rgba(168, 85, 247, 0.18);
     letter-spacing: 0.1em;
     z-index: 0;
+    pointer-events: none;
 }
 
 /* ========== MOBILE HEADER ========== */
@@ -95,7 +100,7 @@ body {
     left: 0;
     right: 0;
     height: 60px;
-    background: rgba(12, 12, 24, 0.85);
+    background: rgba(12, 12, 24, 0.88);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
@@ -127,7 +132,7 @@ body {
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translate3d(-50%, -50%, 0);
     width: 760px;
     height: 510px;
     background: var(--menu-bg);
@@ -139,6 +144,17 @@ body {
     flex-direction: column;
     overflow: hidden;
     transition: height 0.22s ease;
+    contain: layout style;
+}
+
+.menu.positioned {
+    top: 0;
+    left: 0;
+}
+
+.menu.dragging {
+    will-change: transform;
+    transition: none;
 }
 
 .menu.collapsed {
@@ -156,6 +172,7 @@ body {
     gap: 10px;
     cursor: grab;
     flex-shrink: 0;
+    touch-action: none;
 }
 
 .titlebar:active {
@@ -172,7 +189,7 @@ body {
 }
 
 .title-name {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.82rem;
     font-weight: 600;
     background: var(--gradient);
@@ -183,7 +200,7 @@ body {
 }
 
 .title-version {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.67rem;
     color: var(--muted);
     margin-right: auto;
@@ -208,7 +225,7 @@ body {
 
 @keyframes blink {
     0%, 100% { opacity: 1; }
-    50%       { opacity: 0.35; }
+    50%      { opacity: 0.35; }
 }
 
 .win-btns {
@@ -229,8 +246,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s;
-    font-family: 'Fira Code', monospace;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    font-family: var(--font-mono);
 }
 
 .win-btn:hover {
@@ -259,7 +276,7 @@ body {
 
 .sidebar-label {
     padding: 7px 14px 4px;
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.61rem;
     color: var(--muted);
     letter-spacing: 0.12em;
@@ -270,14 +287,20 @@ body {
     display: flex;
     align-items: center;
     gap: 9px;
+    width: 100%;
     padding: 9px 14px;
     cursor: pointer;
+    font-family: var(--font-sans);
     font-size: 0.82rem;
     font-weight: 500;
     color: var(--muted);
-    transition: all 0.15s;
+    background: transparent;
+    border: none;
     border-left: 2px solid transparent;
     margin: 1px 0;
+    text-align: left;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .tab:hover {
@@ -292,10 +315,19 @@ body {
 }
 
 .tab-icon {
-    font-size: 0.88rem;
     width: 16px;
-    text-align: center;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+    opacity: 0.85;
+}
+
+.tab.active .tab-icon,
+.tab:hover .tab-icon {
+    color: var(--purple);
+    opacity: 1;
 }
 
 .sidebar-spacer {
@@ -334,7 +366,7 @@ body {
 }
 
 .panel-title {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.77rem;
     font-weight: 600;
     color: var(--purple);
@@ -356,13 +388,20 @@ body {
     margin-bottom: 14px;
 }
 
+.avatar-wrap {
+    display: block;
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+}
+
 .avatar {
+    display: block;
     width: 54px;
     height: 54px;
     border-radius: 50%;
     object-fit: cover;
     object-position: top;
-    flex-shrink: 0;
     box-shadow: 0 0 22px rgba(168, 85, 247, 0.45);
     border: 2px solid rgba(168, 85, 247, 0.4);
 }
@@ -381,13 +420,20 @@ body {
 .badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     margin-top: 6px;
     padding: 2px 9px;
     border-radius: 4px;
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.67rem;
     font-weight: 600;
+}
+
+.badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
 }
 
 .badge-green {
@@ -406,12 +452,13 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     padding: 7px 11px;
     background: var(--item-bg);
     border: 1px solid var(--border-soft);
     border-radius: 5px;
     font-size: 0.8rem;
-    transition: border-color 0.15s;
+    transition: border-color 0.15s ease;
 }
 
 .info-row:hover {
@@ -419,9 +466,10 @@ body {
 }
 
 .info-key {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.72rem;
     color: var(--muted);
+    flex-shrink: 0;
 }
 
 .info-val {
@@ -434,9 +482,20 @@ body {
     color: var(--purple);
 }
 
+.info-link {
+    color: var(--purple);
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.info-link:hover {
+    color: var(--pink);
+    text-decoration: underline;
+}
+
 /* ========== SKILLS PANEL ========== */
 .skill-group {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.67rem;
     color: var(--muted);
     letter-spacing: 0.1em;
@@ -444,7 +503,7 @@ body {
     margin: 13px 0 6px;
 }
 
-.skill-group:first-child {
+.skill-group:first-of-type {
     margin-top: 0;
 }
 
@@ -457,7 +516,7 @@ body {
     border: 1px solid var(--border-soft);
     border-radius: 5px;
     margin-bottom: 5px;
-    transition: all 0.15s;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .skill-item:hover {
@@ -466,7 +525,7 @@ body {
 }
 
 .skill-name {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.78rem;
     color: var(--text);
     flex: 1;
@@ -488,7 +547,7 @@ body {
 }
 
 .skill-num {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.67rem;
     color: var(--purple);
     width: 26px;
@@ -502,7 +561,7 @@ body {
     border-radius: 5px;
     margin-bottom: 6px;
     overflow: hidden;
-    transition: border-color 0.15s;
+    transition: border-color 0.15s ease;
 }
 
 .module:hover {
@@ -514,37 +573,61 @@ body {
 }
 
 .module-head {
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 9px 12px;
     cursor: pointer;
     background: var(--item-bg);
-    transition: background 0.15s;
+    border: none;
+    text-align: left;
+    font-family: var(--font-sans);
+    color: inherit;
+    transition: background-color 0.15s ease;
 }
 
 .module-head:hover {
     background: var(--hover-bg);
 }
 
+/* Exact 16x16 box (14x14 inner) with 10x10 SVG dead-center */
 .mod-toggle {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     border-radius: 3px;
     border: 1px solid var(--border);
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.58rem;
     color: var(--purple);
     flex-shrink: 0;
-    transition: all 0.15s;
+    line-height: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mod-toggle svg {
+    display: block;
+    width: 10px;
+    height: 10px;
+}
+
+.mod-toggle .mod-ico-check {
+    display: none;
 }
 
 .module.open .mod-toggle {
     background: var(--gradient);
     border-color: transparent;
     color: #fff;
+}
+
+.module.open .mod-toggle .mod-ico-plus {
+    display: none;
+}
+
+.module.open .mod-toggle .mod-ico-check {
+    display: block;
 }
 
 .mod-name {
@@ -555,7 +638,7 @@ body {
 }
 
 .mod-tag {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.62rem;
     color: var(--purple);
     background: rgba(168, 85, 247, 0.1);
@@ -578,9 +661,18 @@ body {
 
 .mod-desc {
     font-size: 0.78rem;
-    color: var(--muted);
+    color: #9b8db0;
     line-height: 1.55;
-    margin-bottom: 8px;
+    margin-bottom: 9px;
+    user-select: text;
+}
+
+.mod-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .mod-stack {
@@ -590,13 +682,31 @@ body {
 }
 
 .stack-chip {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.63rem;
-    color: var(--muted);
+    color: #9b8db0;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     padding: 2px 8px;
     border-radius: 3px;
+}
+
+.mod-link {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--purple);
+    text-decoration: none;
+    padding: 2px 8px;
+    border-radius: 3px;
+    border: 1px solid rgba(168, 85, 247, 0.28);
+    background: rgba(168, 85, 247, 0.08);
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mod-link:hover {
+    background: rgba(168, 85, 247, 0.18);
+    border-color: var(--purple);
+    color: var(--text);
 }
 
 /* ========== CONTACT PANEL ========== */
@@ -611,7 +721,7 @@ body {
     margin-bottom: 7px;
     text-decoration: none;
     color: var(--text);
-    transition: all 0.15s;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .contact-link:hover {
@@ -621,9 +731,11 @@ body {
 }
 
 .contact-ico {
-    font-size: 1rem;
     width: 20px;
-    text-align: center;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
 }
 
@@ -634,10 +746,10 @@ body {
 }
 
 .contact-val {
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.7rem;
     color: var(--muted);
-    transition: color 0.15s;
+    transition: color 0.15s ease;
 }
 
 .contact-link:hover .contact-val {
@@ -660,7 +772,7 @@ body {
     display: flex;
     align-items: center;
     gap: 5px;
-    font-family: 'Fira Code', monospace;
+    font-family: var(--font-mono);
     font-size: 0.62rem;
     color: var(--muted);
 }
@@ -682,41 +794,40 @@ body {
     margin-left: auto;
 }
 
-/* ========== MOBILE OVERLAY ========== */
-.mobile-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(4px);
-    z-index: 15;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
+/* ========== REDUCED MOTION ========== */
+@media (prefers-reduced-motion: reduce) {
+    .bg-orb-1,
+    .bg-orb-2,
+    .status-dot {
+        animation: none;
+    }
 
+    .menu {
+        transition: none;
+    }
+}
 
 /* ========== RESPONSIVE DESIGN ========== */
 @media (max-width: 800px) {
-    /* Hide desktop specific elements */
-    .titlebar, .statusbar, .bg-watermark {
+    .titlebar,
+    .statusbar,
+    .bg-watermark {
         display: none;
     }
 
-    /* Show mobile specific elements */
     .mobile-header {
         display: flex;
     }
 
     body {
-        overflow-y: auto; /* Allow scrolling on mobile body */
+        overflow-y: auto;
     }
 
-    /* Redesign Menu Container for Mobile */
     .menu {
         position: relative;
         top: auto;
         left: auto;
-        transform: none !important; /* Override JS drag transform */
+        transform: none !important;
         width: 100%;
         max-width: 600px;
         height: auto;
@@ -742,7 +853,6 @@ body {
         box-shadow: var(--glow);
     }
 
-    /* Transform Sidebar into Mobile Drawer */
     .sidebar {
         position: fixed;
         top: 60px;
@@ -753,35 +863,33 @@ body {
         border-left: 1px solid var(--border);
         border-right: none;
         z-index: 20;
-        transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         padding: 20px 0;
     }
 
     .sidebar.open {
-        right: 0;
+        transform: translate3d(-250px, 0, 0);
     }
 
     .sidebar-spacer {
-        display: none; /* remove spacer in mobile to keep links together */
+        display: none;
     }
 
     .sidebar-label {
         margin-top: 15px;
     }
 
-    /* Make content fill area */
     .content {
         padding: 20px 15px;
-        overflow-y: visible; /* Let body handle scrolling if needed */
+        overflow-y: visible;
     }
 
-    /* Adjust specific elements for smaller screens */
     .info-row {
         flex-direction: column;
         align-items: flex-start;
         gap: 5px;
     }
-    
+
     .info-val {
         text-align: left;
     }
@@ -809,8 +917,8 @@ body {
         align-items: flex-start;
         gap: 5px;
     }
-    
+
     .contact-val {
-        margin-left: 32px; /* align with label text */
+        margin-left: 32px;
     }
 }
